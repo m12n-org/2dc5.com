@@ -1,6 +1,7 @@
-# Publishes site/ to the 2dc5-com Cloudflare Pages project by direct upload. The Pages project keeps its custom
-# domains; this workflow only uploads files. Wrangler uploads only files Pages does not already hold, so a run with
-# nothing new changes no bytes. Every push to main that touches site/ re-asserts the repository as the live site.
+# Publishes site/ and the quote form's Function (functions/, bundled with src/) to the 2dc5-com Cloudflare Pages project by
+# direct upload. The Pages project keeps its custom domains and its production secret (RESEND_API_KEY); this workflow only
+# uploads files. Wrangler uploads only files Pages does not already hold. Every push to main that touches the site or the
+# Function re-asserts the repository as the live site.
 name: Deploy to Cloudflare Pages
 
 on:
@@ -8,6 +9,8 @@ on:
     branches: [main]
     paths:
       - "site/**"
+      - "functions/**"
+      - "src/**"
       - ".github/workflows/deploy.yml"
   workflow_dispatch: {}
 
@@ -34,6 +37,9 @@ jobs:
 
       - name: Check the folder is complete before it replaces a live site
         run: python3 -I scripts/check-site.py
+
+      - name: Test the quote form before it replaces a live one
+        run: node --test
 
       - name: Upload to Cloudflare Pages
         env:

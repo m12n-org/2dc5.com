@@ -21,6 +21,7 @@
   --white: #ffffff;
   --muted: #4a5578;
   --line: #e3e7f1;
+  --control-line: #858eae; /* the edge of a form control: 3:1 against white, which --line is not */
   --radius-s: 8px;
   --radius-m: 16px;
   --radius-l: 24px;
@@ -772,7 +773,8 @@ a.photo:hover img {
 }
 
 /* Coming-soon pages */
-.soon {
+.soon,
+.message {
   display: grid;
   place-items: center;
   min-height: 26rem;
@@ -781,19 +783,22 @@ a.photo:hover img {
   background: radial-gradient(40rem 20rem at 50% 0%, var(--lilac) 0%, rgba(231, 212, 255, 0) 70%);
 }
 
-.soon h1 {
+.soon h1,
+.message h1 {
   margin-top: 1rem;
   font-size: clamp(2.4rem, 6vw, 4rem);
 }
 
-.soon p.lead {
+.soon p.lead,
+.message p.lead {
   max-width: 30rem;
   margin: 1.25rem auto 0;
   font-weight: 500;
   color: var(--muted);
 }
 
-.soon .actions {
+.soon .actions,
+.message .actions {
   justify-content: center;
 }
 
@@ -809,6 +814,209 @@ a.photo:hover img {
   color: var(--navy);
   font-size: 0.78rem;
   font-weight: 700;
+}
+
+/* Quote form */
+.quote {
+  padding-block: 3.5rem 4.5rem;
+  background: radial-gradient(40rem 22rem at 90% 0%, var(--lilac) 0%, rgba(231, 212, 255, 0) 70%);
+}
+
+.quote-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: start;
+  gap: 2.5rem;
+}
+
+.quote-intro h1 {
+  margin-top: 1rem;
+  font-size: clamp(2.2rem, 4.6vw, 3.4rem);
+}
+
+.quote-intro .lead {
+  max-width: 26rem;
+  margin-top: 1.25rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.quote-include-title {
+  margin-top: 2rem;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+
+.quote-include {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0.9rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quote-include li {
+  position: relative;
+  padding-left: 1.6rem;
+  font-weight: 500;
+}
+
+.quote-include li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--purple);
+}
+
+.quote-intro .alt {
+  margin-top: 1.75rem;
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+
+.quote-intro .alt a {
+  font-weight: 600;
+  text-decoration-color: var(--purple);
+  text-underline-offset: 0.2em;
+}
+
+.quote-form {
+  display: grid;
+  gap: 1.1rem;
+  padding: 2rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-l);
+  background: var(--white);
+  box-shadow: var(--shadow-m);
+}
+
+.form-note {
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.field-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+}
+
+.field {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+}
+
+.field label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.field .opt {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.field .req {
+  color: var(--purple-dark);
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 3rem;
+  padding: 0.7rem 0.9rem;
+  border: 1.5px solid var(--control-line);
+  border-radius: var(--radius-s);
+  background: var(--white);
+  color: var(--navy);
+  font: inherit;
+  font-size: 1rem;
+}
+
+.field textarea {
+  min-height: 9rem;
+  resize: vertical;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.field input[type="file"] {
+  padding: 0.55rem 0.7rem;
+}
+
+.field input[type="file"]::file-selector-button {
+  margin-right: 0.8rem;
+  padding: 0.45rem 0.9rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--lilac);
+  color: var(--navy);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.help {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+/* A field only a program fills in: out of sight and out of the tab order, but not display: none, which some bots skip. */
+.hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+.quote-form .btn {
+  justify-self: start;
+}
+
+.problems {
+  display: grid;
+  gap: 0.5rem;
+  max-width: 30rem;
+  margin: 1.5rem auto 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.problems li {
+  padding: 0.75rem 1rem;
+  border-left: 4px solid var(--purple);
+  border-radius: var(--radius-s);
+  background: var(--surface);
+  font-weight: 500;
+}
+
+@media (max-width: 62rem) {
+  .quote-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 40rem) {
+  .field-row {
+    grid-template-columns: 1fr;
+  }
+
+  .quote-form {
+    padding: 1.25rem;
+  }
 }
 
 /* Footer */

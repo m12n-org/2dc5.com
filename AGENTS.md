@@ -5,8 +5,7 @@ project by `.github/workflows/deploy.yml`. It is managed by M12N Control (`m12n-
 `docs/standards.md` before changing anything, and its `docs/projects/2dc5.md` for the connected services.
 
 - Work on `main`; the pull-request flow of Control applies to pull requests here.
-- `site/` and the deploy workflow are what goes live. Plain HTML and CSS, no build step and no application code. When the site
-  needs a server, a database or forms, it moves to a Control workload; do not grow this one into an app.
+- `site/`, the quote form's Function (`functions/`, with its logic in `src/`) and the deploy workflow are what goes live. Plain HTML and CSS, no build step and no script in the browser. The one piece of server code is the stateless quote form (`/api/quote`: it checks a form and sends one email; it stores nothing). When the site needs a database, accounts, orders or another form that stores or acts on data, it moves to a Control workload; do not grow this one into an app.
 - The design system is in `site/style.css` (colours, Montserrat, radii). Use its custom properties; do not add colours,
   fonts or inline styles (the Content-Security-Policy blocks inline styles and scripts).
 - Product illustrations in `site/images/products/` are generated: change `scripts/product-art.py` and rerun it, then commit the SVGs. Photographs are the owner's example images; do not describe them as real customer work.
@@ -18,6 +17,7 @@ project by `.github/workflows/deploy.yml`. It is managed by M12N Control (`m12n-
 - A push to `main` that changes `site/` goes live in a minute or two. Check `https://2dc5.com/` after every change.
 - Traffic: the Umami tracker is one deferred script from `https://analytics.m12n.org` on every page, and `_headers` allows exactly
   that origin. Do not add other third-party scripts or fonts.
+- The quote form: the form posts to `functions/api/quote.js`, which calls `src/quote.mjs`; `node --test` runs its tests and `Verify site files` and the deploy run them. The check script ties a `<form>` to a Function that exists, to `form-action 'self'` in `_headers`, and to the one place the Function writes refusal reasons (`<!--problem-->` in `site/quote/problem/index.html`). The Function never repeats what a visitor typed and never passes on what the mail provider said. The recipient and sender are constants in `src/quote.mjs`; the only secret is the Pages production secret `RESEND_API_KEY` (send-only, limited to the `2dc5.com` Resend domain). Changing where quotes go is a commit.
 - Never print or commit a token. The Cloudflare token is an Actions secret and the account id an Actions variable.
 - The "coming soon" pages are placeholders. Replace one by writing the real page with the same header and footer; do not invent
   prices, addresses or contact details for it.

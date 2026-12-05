@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
 """Checks site/ before it can replace the live site: required files, page basics, links and assets that resolve, the
-header and footer shared by every page, the Content-Security-Policy against what the pages load, Cloudflare Pages' limits,
-and strings that look like credentials. Standard library only."""
+header and footer shared by every page, the Content-Security-Policy against what the pages load, forms against the Pages
+Function they post to, Cloudflare Pages' limits, and strings that look like credentials (in site/ and in the code that
+deploys with it). Standard library only."""
 import hashlib
+import json
 import re
 import sys
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlparse
 
-SITE = Path(__file__).resolve().parent.parent / "site"
+ROOT = Path(__file__).resolve().parent.parent
+SITE = ROOT / "site"
 ORIGIN = "https://2dc5.com"
 REQUIRED = [
     "index.html", "404.html", "style.css", "robots.txt", "sitemap.xml", "_headers", "favicon.ico", "icon-192.png",
     "apple-touch-icon.png", "images/logo.webp", "images/logo-clear.webp", "images/og.png",
     "fonts/montserrat-latin-wght-normal.woff2", "fonts/OFL.txt",
     "shop/index.html", "custom-cutting/index.html", "materials/index.html", "for-businesses/index.html",
-    "quote/index.html", "signage/index.html", "search/index.html", "account/index.html", "cart/index.html",
+    "quote/index.html", "quote/sent/index.html", "quote/problem/index.html", "_routes.json", "signage/index.html", "search/index.html", "account/index.html", "cart/index.html",
 ]
 MAX_FILES = 20000
 MAX_BYTES = 25 * 1024 * 1024
@@ -59,6 +62,7 @@ class Page(HTMLParser):
         self.scripts = []
         self.refs = []          # local and external href/src values with the tag that carries them
         self.images = []
+        self.forms = []
         self.preloads = []
         self.inline_script = self.inline_style = False
         self._in_title = False
@@ -89,6 +93,8 @@ class Page(HTMLParser):
                 self.inline_script = True
         elif tag == "img":
             self.images.append(a)
+        elif tag == "form":
+            self.forms.append(a)
         if tag == "link" and a.get("rel") == "preload" and a.get("href"):
             self.preloads.append(a["href"])
         for key in ("href", "src"):
@@ -131,6 +137,20 @@ for path in files:
         if SECRET.search(path.read_text(errors="replace")):
             fail(f"{path.relative_to(SITE)} contains something that looks like a credential")
 
+for folder in ("src", "functions", "test"):
+    for path in sorted((ROOT / folder).rglob("*")) if (ROOT / folder).is_dir() else []:
+        if path.is_file() and SECRET.search(path.read_text(errors="replace")):
+            fail(f"{path.relative_to(ROOT)} contains something that looks like a credential")
+
+routes = SITE / "_routes.json"
+if routes.is_file():
+    try:
+        spec = json.loads(routes.read_text())
+        if spec.get("version") != 1 or spec.get("include") != ["/api/*"] or spec.get("exclude") != []:
+            fail('_routes.json must be {"version":1,"include":["/api/*"],"exclude":[]}: only /api/ runs a Function, every other address is a file')
+    except ValueError:
+        fail("_routes.json is not valid JSON")
+
 headers = (SITE / "_headers").read_text() if (SITE / "_headers").is_file() else ""
 csp = re.search(r"Content-Security-Policy:\s*(.+)", headers)
 script_src = ""
@@ -171,6 +191,17 @@ for page in sorted(SITE.rglob("*.html")):
         fail(f"{name}: no meta description")
     if parser.h1 != 1:
         fail(f"{name}: {parser.h1} <h1> elements, expected 1")
+    for form in parser.forms:
+        action = form.get("action") or ""
+        function = ROOT / "functions" / (action.strip("/") + ".js") if action.startswith("/api/") else None
+        if (form.get("method") or "").lower() != "post" or function is None or not function.is_file():
+            fail(f"{name}: a <form> must post to a Pages Function under /api/ that exists in functions/ (method {form.get('method')!r}, action {action!r})")
+        if "enctype" in form and form["enctype"] not in {"multipart/form-data", "application/x-www-form-urlencoded"}:
+            fail(f"{name}: a <form> has an enctype the Function does not read ({form['enctype']})")
+        if "form-action 'self'" not in (csp.group(1) if csp else ""):
+            fail(f"{name}: a <form> needs form-action 'self' in the Content-Security-Policy")
+    if name == "quote/problem/index.html" and text.count("<!--problem-->") != 1:
+        fail("quote/problem/index.html must hold the <!--problem--> marker exactly once: the Function writes the reasons there")
     if parser.inline_script:
         fail(f"{name}: an inline <script> would be blocked by the Content-Security-Policy")
     if parser.inline_style:

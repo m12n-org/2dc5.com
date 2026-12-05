@@ -4,15 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Get a quote · 2DC5</title>
-  <meta name="description" content="Get a quote at 2DC5 is coming soon.">
+  <meta name="description" content="Get a quote from 2DC5 for custom signage, vinyl lettering, decals, stencils and personalised gifts. Describe the job and attach your artwork.">
   <meta name="theme-color" content="#ffffff">
-  <meta name="robots" content="noindex, follow">
   <link rel="canonical" href="https://2dc5.com/quote/">
   <link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192">
   <link rel="icon" href="/favicon.ico" sizes="48x48">
   <link rel="apple-touch-icon" href="/apple-touch-icon.png">
   <link rel="preload" href="/fonts/montserrat-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/style.css?v=1e2c8bc7ed">
+  <link rel="stylesheet" href="/style.css?v=1ece3d553b">
   <script defer src="https://analytics.m12n.org/script.js" data-website-id="e21a390c-616d-4aa9-9e53-1da64353b9b1"></script>
 </head>
 <body>
@@ -37,14 +36,87 @@
     </div>
   </header>
   <main id="main">
-    <section class="soon" aria-labelledby="soon-title">
-      <div class="wrap">
-        <p class="eyebrow">Coming soon</p>
-        <h1 id="soon-title">Get a quote</h1>
-        <p class="lead">Quotes are not open yet. This page is being built. Head back to the home page in the meantime.</p>
-        <div class="actions">
-          <a class="btn btn-primary" href="/">Back to home <svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+    <section class="quote" aria-labelledby="quote-title">
+      <div class="wrap quote-grid">
+        <div class="quote-intro">
+          <p class="eyebrow">Get a quote</p>
+          <h1 id="quote-title">Tell us what you need</h1>
+          <p class="lead">Describe the job and attach your artwork if you have it. We will reply by email with a price.</p>
+          <h2 class="quote-include-title">Useful to include</h2>
+          <ul class="quote-include">
+            <li>What you want made, and how many</li>
+            <li>The size and the material, if you know them</li>
+            <li>Your artwork or logo</li>
+            <li>When you need it by</li>
+          </ul>
+          <p class="alt">Prefer email? Write to <a href="mailto:quotes@2dc5.com">quotes@2dc5.com</a>.</p>
         </div>
+        <form class="quote-form" method="post" action="/api/quote" enctype="multipart/form-data">
+          <p class="form-note">Fields marked * are required.</p>
+          <div class="field-row">
+          <div class="field">
+            <label for="q-name">Your name <span class="req" aria-hidden="true">*</span></label>
+            <input id="q-name" name="name" type="text" autocomplete="name" maxlength="100" required>
+          </div>
+          <div class="field">
+            <label for="q-email">Email <span class="req" aria-hidden="true">*</span></label>
+            <input id="q-email" name="email" type="email" autocomplete="email" maxlength="254" required>
+          </div>
+          </div>
+          <div class="field-row">
+          <div class="field">
+            <label for="q-phone">Phone <span class="opt">(optional)</span></label>
+            <input id="q-phone" name="phone" type="tel" autocomplete="tel" maxlength="40">
+          </div>
+          <div class="field">
+            <label for="q-service">What do you need? <span class="req" aria-hidden="true">*</span></label>
+            <select id="q-service" name="service" required>
+            <option value="" selected disabled>Choose one</option>
+            <option value="signage">Custom signage</option>
+            <option value="lettering">Vinyl lettering</option>
+            <option value="decals">Decals and stickers</option>
+            <option value="stencils">Stencils</option>
+            <option value="gifts">Personalised gifts</option>
+            <option value="business">Work for a business</option>
+            <option value="other">Something else</option>
+          </select>
+          </div>
+          </div>
+          <div class="field-row">
+          <div class="field">
+            <label for="q-quantity">Quantity <span class="opt">(optional)</span></label>
+            <input id="q-quantity" name="quantity" type="text" maxlength="40" placeholder="For example, 1 or about 50">
+          </div>
+          <div class="field">
+            <label for="q-size">Size <span class="opt">(optional)</span></label>
+            <input id="q-size" name="size" type="text" maxlength="100" placeholder="For example, 60 cm wide">
+          </div>
+          </div>
+          <div class="field-row">
+          <div class="field">
+            <label for="q-material">Material <span class="opt">(optional)</span></label>
+            <input id="q-material" name="material" type="text" maxlength="100" placeholder="For example, matt black vinyl">
+          </div>
+          <div class="field">
+            <label for="q-needed">Needed by <span class="opt">(optional)</span></label>
+            <input id="q-needed" name="needed_by" type="text" maxlength="60" placeholder="For example, end of January">
+          </div>
+          </div>
+          <div class="field">
+            <label for="q-details">Tell us about the job <span class="req" aria-hidden="true">*</span></label>
+            <textarea id="q-details" name="details" rows="6" minlength="10" maxlength="3000" required></textarea>
+          </div>
+          <div class="field">
+            <label for="q-artwork">Artwork <span class="opt">(optional)</span></label>
+            <input id="q-artwork" name="artwork" type="file" accept=".svg,.pdf,.png,.jpg,.jpeg,.dxf,.ai,.eps" aria-describedby="q-artwork-help">
+            <p class="help" id="q-artwork-help">SVG, PDF, PNG, JPG, DXF, AI or EPS, up to 5 MB.</p>
+          </div>
+          <div class="hp" aria-hidden="true">
+            <label>Leave this field empty <input type="text" name="contact_me_by_fax_only" tabindex="-1" autocomplete="off"></label>
+          </div>
+          <button class="btn btn-primary" type="submit">Send quote request <svg class="i" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+          <p class="form-note">We use these details only to reply to your request.</p>
+        </form>
       </div>
     </section>
   </main>
