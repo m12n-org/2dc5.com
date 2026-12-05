@@ -61,3 +61,13 @@ jobs:
           done
           echo "::error::https://2dc5.com/ answered $status, expected 200"
           exit 1
+
+      - name: Check the quote form is live and its address is readable
+        run: |
+          # A post without an Origin must be refused by the Function itself (403), which proves it is deployed. Cloudflare's Email
+          # Address Obfuscation (zone setting, kept off) would rewrite quotes@2dc5.com to "[email protected]" and add a script the
+          # Content-Security-Policy blocks, so the mailto link must still be there in the clear.
+          refused=$(curl -s -o /dev/null -w '%{http_code}' -A 'm12n-deploy-check/1' -X POST -F name=check https://2dc5.com/api/quote) || true
+          test "$refused" = "403" || { echo "::error::POST https://2dc5.com/api/quote answered $refused, expected 403 from the Function"; exit 1; }
+          page=$(curl -s -A 'm12n-deploy-check/1' https://2dc5.com/quote/)
+          printf '%s' "$page" | grep -q 'href="mailto:quotes@2dc5.com"' || { echo "::error::the quote page does not carry the plain mailto link (is email obfuscation on for the zone?)"; exit 1; }
