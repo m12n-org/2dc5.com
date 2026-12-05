@@ -1,0 +1,57 @@
+# Publishes site/ to the 2dc5-com Cloudflare Pages project by direct upload. The Pages project keeps its custom
+# domains; this workflow only uploads files. Wrangler uploads only files Pages does not already hold, so a run with
+# nothing new changes no bytes. Every push to main that touches site/ re-asserts the repository as the live site.
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "site/**"
+      - ".github/workflows/deploy.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: 2dc5-com
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+
+      - name: Check the folder is complete before it replaces a live site
+        run: python3 -I scripts/check-site.py
+
+      - name: Upload to Cloudflare Pages
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+          SHA: ${{ github.sha }}
+        run: |
+          npx --yes wrangler@4.148.0 pages deploy site \
+            --project-name 2dc5-com --branch main --commit-hash "$SHA" \
+            --commit-message "Deploy $SHA from m12n-org/2dc5.com"
+
+      - name: Check the live site answers
+        run: |
+          status=000
+          for attempt in 1 2 3 4 5 6; do
+            status=$(curl -s -o /dev/null -w '%{http_code}' -A 'm12n-deploy-check/1' https://2dc5.com/) || true
+            test "$status" = "200" && exit 0
+            sleep 10
+          done
+          echo "::error::https://2dc5.com/ answered $status, expected 200"
+          exit 1
