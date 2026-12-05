@@ -2,6 +2,7 @@
 """Checks site/ before it can replace the live site: required files, page basics, links and assets that resolve, the
 header and footer shared by every page, the Content-Security-Policy against what the pages load, Cloudflare Pages' limits,
 and strings that look like credentials. Standard library only."""
+import hashlib
 import re
 import sys
 from html.parser import HTMLParser
@@ -24,6 +25,26 @@ SECRET = re.compile(
     r"|\bcfut_[A-Za-z0-9]{20,}|\bBearer\s+[A-Za-z0-9._~+/=-]{20,}|\bCLOUDFLARE_API_TOKEN\b)"
 )
 problems = []
+STYLE_LINK = re.compile(r'(<link rel="stylesheet" href=")/style\.css(?:\?v=[0-9a-f]+)?(")')
+
+
+def style_version():
+    """A short fingerprint of style.css. Cloudflare and browsers keep a stylesheet for as long as its address stays the same, so
+    a changed stylesheet needs a new address: the pages link /style.css?v=<this>, and the check fails when they do not."""
+    return hashlib.sha256((SITE / "style.css").read_bytes()).hexdigest()[:10]
+
+
+if "--stamp" in sys.argv:
+    version = style_version()
+    changed = 0
+    for page in sorted(SITE.rglob("*.html")):
+        text = page.read_text()
+        stamped = STYLE_LINK.sub(rf"\g<1>/style.css?v={version}\g<2>", text)
+        if stamped != text:
+            page.write_text(stamped)
+            changed += 1
+    print(f"stamped style.css?v={version} into {changed} page(s)")
+    sys.exit(0)
 
 
 def fail(message):
@@ -143,6 +164,9 @@ for page in sorted(SITE.rglob("*.html")):
         fail(f"{name}: no <title>")
     if not parser.viewport:
         fail(f"{name}: no viewport meta")
+    expected_link = f'<link rel="stylesheet" href="/style.css?v={style_version()}">'
+    if expected_link not in text:
+        fail(f"{name}: the stylesheet link is not {expected_link}; run python3 -I scripts/check-site.py --stamp")
     if not parser.description:
         fail(f"{name}: no meta description")
     if parser.h1 != 1:

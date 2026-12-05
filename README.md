@@ -15,7 +15,7 @@ services are listed in
 | Logo and icons | `site/images/logo.webp` (on white), `logo-clear.webp` (transparent), `og.png` (social preview), `site/icon-192.png`, `apple-touch-icon.png`, `favicon.ico` |
 | Font | `site/fonts/montserrat-latin-wght-normal.woff2`, Montserrat variable (SIL OFL 1.1, `site/fonts/OFL.txt`), self-hosted so the page loads nothing from a third party |
 | Headers | `site/_headers` (Content-Security-Policy, nosniff, referrer and permissions policies, cache lifetimes) |
-| Check | `python3 -I scripts/check-site.py` (also the `Verify site files` workflow) |
+| Check | `python3 -I scripts/check-site.py` (also the `Verify site files` workflow); `--stamp` rewrites the `?v=` fingerprint on the stylesheet link after `style.css` changes |
 | Deploy | `.github/workflows/deploy.yml`: a push to `main` that changes `site/` uploads it with Wrangler |
 
 Preview locally with any static server, for example `python3 -m http.server --directory site 8000` (it does not apply `_headers`).
