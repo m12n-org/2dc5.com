@@ -1,14 +1,19 @@
 # 2dc5.com
 
-The 2dc5.com website. A single static page in `site/`, served by Cloudflare Pages (project `2dc5-com`) behind the
-`2dc5.com` Cloudflare zone. Managed by M12N Control; the connected services are listed in
+The 2dc5.com website: custom cut decals, lettering, stencils and bespoke parts. Plain static HTML and CSS in `site/`, served
+by Cloudflare Pages (project `2dc5-com`) behind the `2dc5.com` Cloudflare zone. Managed by M12N Control; the connected
+services are listed in
 [`docs/projects/2dc5.md`](https://github.com/m12n-org/control.m12n.org/blob/main/docs/projects/2dc5.md) in that repository.
 
 | What | Where |
 | --- | --- |
-| Pages | `site/index.html`, `site/404.html`, `site/style.css`, `site/favicon.svg`, `site/robots.txt` |
-| Headers | `site/_headers` (Content-Security-Policy, nosniff, referrer and permissions policies) |
+| Home page | `site/index.html` (layout and copy from the owner's mock-up of 5 December 2026) |
+| Other pages | `site/shop/`, `custom-cutting/`, `materials/`, `for-businesses/`, `quote/`, `signage/`, `search/`, `account/`, `cart/`: each a "coming soon" page for now, so every link works. `site/404.html` is the missing-page page |
+| Design system | `site/style.css`: Navy `#0B1437`, Purple `#A020F0`, Violet `#C66BFF`, Lilac `#E7D4FF`, Cyan `#00C2FF`, Surface `#F5F7FB`, White; Montserrat; radius 8, 16 and 24 px |
+| Logo and icons | `site/images/logo.webp` (on white), `logo-clear.webp` (transparent), `og.png` (social preview), `site/icon-192.png`, `apple-touch-icon.png`, `favicon.ico` |
+| Font | `site/fonts/montserrat-latin-wght-normal.woff2`, Montserrat variable (SIL OFL 1.1, `site/fonts/OFL.txt`), self-hosted so the page loads nothing from a third party |
+| Headers | `site/_headers` (Content-Security-Policy, nosniff, referrer and permissions policies, cache lifetimes) |
 | Check | `python3 -I scripts/check-site.py` (also the `Verify site files` workflow) |
 | Deploy | `.github/workflows/deploy.yml`: a push to `main` that changes `site/` uploads it with Wrangler |
 
-Preview locally with any static server, for example `python3 -m http.server --directory site 8000`.
+Preview locally with any static server, for example `python3 -m http.server --directory site 8000` (it does not apply `_headers`).

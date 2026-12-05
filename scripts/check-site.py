@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Checks site/ before it can replace the live site: required files, page basics, the Content-Security-Policy against
-the scripts the pages load, Cloudflare Pages' limits, and strings that look like credentials. Standard library only."""
+"""Checks site/ before it can replace the live site: required files, page basics, links and assets that resolve, the
+header and footer shared by every page, the Content-Security-Policy against what the pages load, Cloudflare Pages' limits,
+and strings that look like credentials. Standard library only."""
 import re
 import sys
 from html.parser import HTMLParser
@@ -8,7 +9,14 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 SITE = Path(__file__).resolve().parent.parent / "site"
-REQUIRED = ["index.html", "404.html", "style.css", "favicon.svg", "robots.txt", "_headers"]
+ORIGIN = "https://2dc5.com"
+REQUIRED = [
+    "index.html", "404.html", "style.css", "robots.txt", "sitemap.xml", "_headers", "favicon.ico", "icon-192.png",
+    "apple-touch-icon.png", "images/logo.webp", "images/logo-clear.webp", "images/og.png",
+    "fonts/montserrat-latin-wght-normal.woff2", "fonts/OFL.txt",
+    "shop/index.html", "custom-cutting/index.html", "materials/index.html", "for-businesses/index.html",
+    "quote/index.html", "signage/index.html", "search/index.html", "account/index.html", "cart/index.html",
+]
 MAX_FILES = 20000
 MAX_BYTES = 25 * 1024 * 1024
 SECRET = re.compile(
@@ -28,17 +36,23 @@ class Page(HTMLParser):
         self.lang = self.title = self.canonical = self.viewport = self.description = None
         self.h1 = 0
         self.scripts = []
-        self.styles = []
-        self.inline_script = False
+        self.refs = []          # local and external href/src values with the tag that carries them
+        self.images = []
+        self.preloads = []
+        self.inline_script = self.inline_style = False
         self._in_title = False
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if "style" in a:
+            self.inline_style = True
         if tag == "html":
             self.lang = a.get("lang")
         elif tag == "title":
             self._in_title = True
             self.title = ""
+        elif tag == "style":
+            self.inline_style = True
         elif tag == "h1":
             self.h1 += 1
         elif tag == "meta" and a.get("name") == "viewport":
@@ -47,13 +61,18 @@ class Page(HTMLParser):
             self.description = a.get("content")
         elif tag == "link" and a.get("rel") == "canonical":
             self.canonical = a.get("href")
-        elif tag == "link" and a.get("rel") == "stylesheet":
-            self.styles.append(a.get("href"))
         elif tag == "script":
             if a.get("src"):
                 self.scripts.append(a["src"])
             else:
                 self.inline_script = True
+        elif tag == "img":
+            self.images.append(a)
+        if tag == "link" and a.get("rel") == "preload" and a.get("href"):
+            self.preloads.append(a["href"])
+        for key in ("href", "src"):
+            if key in a and tag != "script" and not (tag == "link" and a.get("rel") == "canonical"):
+                self.refs.append((tag, a[key]))
 
     def handle_endtag(self, tag):
         if tag == "title":
@@ -62,6 +81,18 @@ class Page(HTMLParser):
     def handle_data(self, data):
         if self._in_title:
             self.title += data
+
+
+def resolve(ref, page):
+    """The file a local reference points at, or None when it is not a local reference."""
+    parsed = urlparse(ref)
+    if parsed.scheme or parsed.netloc:
+        return None
+    path = parsed.path
+    if not path:
+        return page
+    target = SITE / path.lstrip("/") if path.startswith("/") else page.parent / path
+    return target / "index.html" if path.endswith("/") else target
 
 
 for name in REQUIRED:
@@ -90,31 +121,80 @@ else:
     if "'unsafe-inline'" in csp.group(1) or "'unsafe-eval'" in csp.group(1):
         fail("the Content-Security-Policy allows unsafe-inline or unsafe-eval")
 
-for page in sorted(SITE.glob("*.html")):
+css = SITE / "style.css"
+if css.is_file():
+    for url in re.findall(r"url\(\s*[\"']?([^\"')]+)", css.read_text()):
+        target = resolve(url, css)
+        if target is None:
+            fail(f"style.css loads {url}, which is not on this site")
+        elif not target.is_file():
+            fail(f"style.css refers to {url}, which does not exist")
+
+shared = {}
+for page in sorted(SITE.rglob("*.html")):
+    rel = page.relative_to(SITE)
+    name = str(rel)
+    text = page.read_text()
     parser = Page()
-    parser.feed(page.read_text())
-    name = page.name
+    parser.feed(text)
     if parser.lang != "en-GB":
         fail(f"{name}: <html lang> is {parser.lang!r}, expected 'en-GB'")
     if not parser.title or not parser.title.strip():
         fail(f"{name}: no <title>")
     if not parser.viewport:
         fail(f"{name}: no viewport meta")
+    if not parser.description:
+        fail(f"{name}: no meta description")
     if parser.h1 != 1:
         fail(f"{name}: {parser.h1} <h1> elements, expected 1")
     if parser.inline_script:
         fail(f"{name}: an inline <script> would be blocked by the Content-Security-Policy")
+    if parser.inline_style:
+        fail(f"{name}: an inline style would be blocked by the Content-Security-Policy")
     for src in parser.scripts:
         origin = "{0.scheme}://{0.netloc}".format(urlparse(src))
         if origin not in script_src.split():
             fail(f"{name}: script {src} comes from {origin}, which script-src does not allow")
-    if name == "index.html":
-        if parser.canonical != "https://2dc5.com/":
-            fail(f"index.html: canonical is {parser.canonical!r}, expected 'https://2dc5.com/'")
-        if not parser.description:
-            fail("index.html: no meta description")
+    for img in parser.images:
+        if "alt" not in img:
+            fail(f"{name}: an <img> ({img.get('src')}) has no alt attribute")
+        if not (img.get("width") and img.get("height")):
+            fail(f"{name}: <img {img.get('src')}> has no width and height, so the page would shift as it loads")
+    for tag, ref in parser.refs + [("link", p) for p in parser.preloads]:
+        parsed = urlparse(ref)
+        if parsed.scheme == "mailto":
+            continue
+        if parsed.scheme or parsed.netloc:
+            if tag == "meta":
+                continue
+            fail(f"{name}: <{tag}> points at {ref}, an address outside this site")
+            continue
+        target = resolve(ref, page)
+        if target is not None and not target.is_file():
+            fail(f"{name}: {ref} does not exist")
+    # canonical: the page's own address, except the 404 page, which has none
+    if name == "404.html":
+        if parser.canonical:
+            fail("404.html: a canonical link would point every missing address at one page")
+    else:
+        path = "/" if name == "index.html" else "/" + str(rel.parent) + "/"
+        if parser.canonical != ORIGIN + path:
+            fail(f"{name}: canonical is {parser.canonical!r}, expected {ORIGIN + path!r}")
+    # header and footer must be identical on every page, apart from which link is current
+    for part in ("header", "footer"):
+        found = re.search(rf"<{part}\b.*?</{part}>", text, re.S)
+        if not found:
+            fail(f"{name}: no <{part}>")
+        else:
+            shared.setdefault(part, {})[name] = found.group(0).replace(' aria-current="page"', "")
+
+for part, versions in shared.items():
+    distinct = set(versions.values())
+    if len(distinct) > 1:
+        odd = [n for n, v in versions.items() if list(versions.values()).count(v) == min(list(versions.values()).count(d) for d in distinct)]
+        fail(f"the <{part}> differs between pages ({', '.join(sorted(odd))})")
 
 if problems:
     print("\n".join(f"::error::{p}" for p in problems))
     sys.exit(1)
-print(f"site/ is fine: {len(files)} files")
+print(f"site/ is fine: {len(files)} files, {len(list(SITE.rglob('*.html')))} pages")
