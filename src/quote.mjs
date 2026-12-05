@@ -128,6 +128,9 @@ function headers(extra = {}) {
   return { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff", ...extra };
 }
 
+// The page's own security headers (from site/_headers), which a Function's response does not get by itself.
+const KEEP_HEADERS = ["content-security-policy", "referrer-policy", "permissions-policy", "cross-origin-opener-policy"];
+
 const FALLBACK_PAGE = (items) =>
   `<!doctype html><html lang="en-GB"><meta charset="utf-8"><title>We could not send that</title><h1>We could not send that</h1><ul>${items}</ul><p>Email <a href="mailto:${TO}">${TO}</a> or go back to the <a href="/quote/">quote form</a>.</p></html>`;
 
@@ -141,8 +144,10 @@ async function refuse(request, assets, status, keys, extra = {}) {
     if (page?.ok) {
       const source = await page.text();
       if (source.includes("<!--problem-->")) html = source.replace("<!--problem-->", items);
-      const policy = page.headers.get("Content-Security-Policy");
-      if (policy) out.set("Content-Security-Policy", policy);
+      for (const name of KEEP_HEADERS) {
+        const value = page.headers.get(name);
+        if (value) out.set(name, value);
+      }
     }
   } catch {
     // the fallback page above is enough

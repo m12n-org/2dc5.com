@@ -6,7 +6,7 @@ import { FILE_TYPES, MAX_FILE, PROBLEMS, compose, handle, validate } from "../sr
 const ORIGIN = "https://2dc5.com";
 const ENV = (extra = {}) => ({
   RESEND_API_KEY: "test-provider-key",
-  ASSETS: { fetch: async () => new Response('<h1>Problem</h1><ul><!--problem--></ul>', { headers: { "Content-Security-Policy": "default-src 'none'" } }) },
+  ASSETS: { fetch: async () => new Response('<h1>Problem</h1><ul><!--problem--></ul>', { headers: { "Content-Security-Policy": "default-src 'none'", "Referrer-Policy": "strict-origin-when-cross-origin", "Permissions-Policy": "camera=()", "Cross-Origin-Opener-Policy": "same-origin", ETag: "abc" } }) },
   ...extra,
 });
 const GOOD = { name: "Jane Example", email: "jane@example.com", phone: "01234 567890", service: "decals", quantity: "50", size: "10 cm wide", material: "Matt black vinyl", needed_by: "End of January", details: "Fifty vinyl decals of our logo for van windows." };
@@ -137,6 +137,10 @@ for (const [why, change, key] of REFUSED) {
     assert.ok(page.includes(PROBLEMS[key].replace(/'/g, "&#39;")), `the page says: ${PROBLEMS[key]}`);
     assert.ok(!page.includes("<!--problem-->"), "the placeholder is replaced");
     assert.equal(response.headers.get("Content-Security-Policy"), "default-src 'none'");
+    assert.equal(response.headers.get("Referrer-Policy"), "strict-origin-when-cross-origin");
+    assert.equal(response.headers.get("Permissions-Policy"), "camera=()");
+    assert.equal(response.headers.get("Cross-Origin-Opener-Policy"), "same-origin");
+    assert.equal(response.headers.get("ETag"), null, "headers of the static file that do not apply to a generated page are left behind");
     assert.equal(response.headers.get("Cache-Control"), "no-store");
   });
 }
