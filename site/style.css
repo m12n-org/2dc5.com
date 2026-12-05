@@ -545,7 +545,7 @@ svg.i {
   transition: transform 0.4s;
 }
 
-.photo:hover img {
+a.photo:hover img {
   transform: scale(1.04);
 }
 
@@ -557,6 +557,37 @@ svg.i {
   color: var(--white);
   font-size: 0.95rem;
   font-weight: 700;
+}
+
+.photos.portrait {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.photos.portrait img {
+  aspect-ratio: 4 / 5;
+}
+
+.photos.two {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.photos.two img {
+  aspect-ratio: 3 / 2;
+}
+
+.gallery.personal {
+  padding-block: 2rem 4rem;
+}
+
+.preview {
+  padding-block: 0 4.5rem;
+}
+
+.preview .note {
+  margin-bottom: -1rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+  text-align: center;
 }
 
 .portfolio {
@@ -582,8 +613,15 @@ svg.i {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .photos {
+  .photos,
+  .photos.portrait {
     grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 40rem) {
+  .photos.two {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -610,7 +648,7 @@ svg.i {
   }
 
   .card:hover,
-  .photo:hover img {
+  a.photo:hover img {
     transform: none;
   }
 }
