@@ -9,6 +9,7 @@ project by `.github/workflows/deploy.yml`. It is managed by M12N Control (`m12n-
   needs a server, a database or forms, it moves to a Control workload; do not grow this one into an app.
 - The design system is in `site/style.css` (colours, Montserrat, radii). Use its custom properties; do not add colours,
   fonts or inline styles (the Content-Security-Policy blocks inline styles and scripts).
+- Product illustrations in `site/images/products/` are generated: change `scripts/product-art.py` and rerun it, then commit the SVGs. Photographs are the owner's example images; do not describe them as real customer work.
 - Every page has the same `<header>` and `<footer>`. Change them on every page; the check fails when they differ.
 - Run `python3 -I scripts/check-site.py` before pushing. It checks required files, page basics, links and assets that resolve,
   canonical addresses, the shared header and footer, the Content-Security-Policy and credential-shaped strings. The
