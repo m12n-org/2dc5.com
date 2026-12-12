@@ -19,7 +19,7 @@ REQUIRED = [
     "apple-touch-icon.png", "images/logo.webp", "images/logo-clear.webp", "images/og.png",
     "fonts/montserrat-latin-wght-normal.woff2", "fonts/OFL.txt",
     "shop/index.html", "custom-cutting/index.html", "materials/index.html", "for-businesses/index.html",
-    "quote/index.html", "quote/sent/index.html", "quote/problem/index.html", "_routes.json", "signage/index.html", "search/index.html", "account/index.html", "cart/index.html",
+    "quote/index.html", "quote/sent/index.html", "quote/problem/index.html", "_routes.json", "signage/index.html", "account/index.html",
 ]
 MAX_FILES = 20000
 MAX_BYTES = 25 * 1024 * 1024
@@ -194,15 +194,12 @@ for page in sorted(SITE.rglob("*.html")):
     for form in parser.forms:
         action = form.get("action") or ""
         function = ROOT / "functions" / (action.strip("/") + ".js") if action.startswith("/api/") else None
-        external_site_search = name == "search/index.html" and action == "https://www.google.com/search" and (form.get("method") or "").lower() == "get"
-        if not external_site_search and ((form.get("method") or "").lower() != "post" or function is None or not function.is_file()):
+        if (form.get("method") or "").lower() != "post" or function is None or not function.is_file():
             fail(f"{name}: a <form> must post to a Pages Function under /api/ that exists in functions/ (method {form.get('method')!r}, action {action!r})")
         if "enctype" in form and form["enctype"] not in {"multipart/form-data", "application/x-www-form-urlencoded"}:
             fail(f"{name}: a <form> has an enctype the Function does not read ({form['enctype']})")
         if "form-action 'self'" not in (csp.group(1) if csp else ""):
             fail(f"{name}: a <form> needs form-action 'self' in the Content-Security-Policy")
-        if external_site_search and "https://www.google.com" not in (csp.group(1) if csp else ""):
-            fail(f"{name}: the site search needs Google in form-action in the Content-Security-Policy")
     if name == "quote/problem/index.html" and text.count("<!--problem-->") != 1:
         fail("quote/problem/index.html must hold the <!--problem--> marker exactly once: the Function writes the reasons there")
     if parser.inline_script:
