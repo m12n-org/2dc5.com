@@ -2,6 +2,11 @@
 # direct upload. The Pages project keeps its custom domains and its production secret (RESEND_API_KEY); this workflow only
 # uploads files. Wrangler uploads only files Pages does not already hold. Every push to main that touches the site or the
 # Function re-asserts the repository as the live site.
+#
+# To publish by hand: Actions, "Deploy to Cloudflare Pages", Run workflow on main, or
+#   gh workflow run deploy.yml -R m12n-org/2dc5.com --ref main
+# It publishes the repository's main exactly as it is, with the same checks, tests and live checks as a push. It refuses to run
+# on any other branch, because the upload always goes to the production branch of the Pages project.
 name: Deploy to Cloudflare Pages
 
 on:
@@ -27,6 +32,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - name: Publish production from main only
+        run: |
+          test "$GITHUB_REF" = "refs/heads/main" || { echo "::error::Production is published from main only, and this run was started on $GITHUB_REF. Run the workflow on main."; exit 1; }
+
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

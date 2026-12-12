@@ -14,7 +14,7 @@ project by `.github/workflows/deploy.yml`. It is managed by M12N Control (`m12n-
 - Run `python3 -I scripts/check-site.py` before pushing. It checks required files, page basics, links and assets that resolve,
   canonical addresses, the shared header and footer, the Content-Security-Policy and credential-shaped strings. The
   `Verify site files` workflow runs it on every push and pull request.
-- A push to `main` that changes `site/` goes live in a minute or two. Check `https://2dc5.com/` after every change.
+- A push to `main` that changes `site/` goes live in a minute or two. Check `https://2dc5.com/` after every change. To publish `main` without a change (after a Pages or zone setting, say), run `gh workflow run deploy.yml -R m12n-org/2dc5.com --ref main`; the run refuses any other branch and does the same checks as a push.
 - Traffic: the Umami tracker is one deferred script from `https://analytics.m12n.org` on every page, and `_headers` allows exactly
   that origin. Do not add other third-party scripts or fonts.
 - The quote form: the form posts to `functions/api/quote.js`, which calls `src/quote.mjs`; `node --test` runs its tests and `Verify site files` and the deploy run them. The check script ties a `<form>` to a Function that exists, to `form-action 'self'` in `_headers`, and to the one place the Function writes refusal reasons (`<!--problem-->` in `site/quote/problem/index.html`). The Function never repeats what a visitor typed and never passes on what the mail provider said. The recipient and sender are constants in `src/quote.mjs`; the only secret is the Pages production secret `RESEND_API_KEY` (send-only, limited to the `2dc5.com` Resend domain). Changing where quotes go is a commit.
