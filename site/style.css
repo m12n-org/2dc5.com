@@ -485,6 +485,30 @@ svg.i {
   grid-template-columns: repeat(4, 1fr);
 }
 
+.cards.shop-category-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.shop-category-cards .card-label {
+  padding: 1.4rem;
+}
+
+.category-examples {
+  margin: 0.75rem 0 1rem;
+  color: var(--muted);
+  font-weight: 400;
+  line-height: 1.6;
+}
+
+.business-ideas {
+  margin: 0.75rem 0 0;
+  padding-left: 1.2rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.7;
+}
+
 .card {
   display: block;
   overflow: hidden;
@@ -610,7 +634,8 @@ a.photo:hover img {
 }
 
 @media (max-width: 62rem) {
-  .cards {
+  .cards,
+  .cards.shop-category-cards {
     grid-template-columns: repeat(2, 1fr);
   }
 
