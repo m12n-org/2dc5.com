@@ -22,3 +22,23 @@ project by `.github/workflows/deploy.yml`. It is managed by M12N Control (`m12n-
 - Never print or commit a token. The Cloudflare token is an Actions secret and the account id an Actions variable.
 - The "coming soon" pages are placeholders. Replace one by writing the real page with the same header and footer; do not invent
   prices, addresses or contact details for it.
+
+## Finish before you stop
+
+The owner's standing order of 29 December 2026, for every project. Work is finished when it is on `main`, live and
+cleaned up. Do this yourself, without being asked, before you stop or hand back:
+
+1. **Commit and merge.** Push everything you changed to `main`. Merge your own pull request, and Dependabot's, once the
+   required checks pass on its current head. Leave nothing uncommitted, stashed or on a branch.
+2. **Deploy and look.** Follow the deploy to its end, then check the change where people use it. A push is not proof.
+3. **Close.** Close each issue you fixed, with the commit. Say on the others what is left.
+4. **Clean up what you made:** branches here and on GitHub, worktrees, test databases, containers, preview servers,
+   browser windows and scratch files. Check that they are gone.
+5. **Leave other sessions' work alone.** Never commit, stash, reset, merge or delete what another session is working on.
+   Read changes that nobody owns, then finish them the same way, or name them in your report.
+6. **Report** what is live, what failed or was not tested, and what is left, with the reason.
+
+Branch protection, required checks, holds and this repository's own rules still apply, and a decision that is the
+owner's stays the owner's.
+
+Here a push that changes the site goes live in a minute or two, and the check is the live page in a browser.
