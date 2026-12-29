@@ -213,6 +213,34 @@ test("the sixth post from one address in a window is turned away; other addresse
   assert.ok([...store.keys()].every((key) => !key.includes("203.0.113")), "no address is stored in the clear");
 });
 
+const shelf = () => {
+  const store = new Map();
+  return { match: async (key) => store.get(key), put: async (key, value) => void store.set(key, value) };
+};
+const from = (ip) => post(form(), { "CF-Connecting-IP": ip });
+
+test("the limit holds for posts that arrive together, and an IPv6 /64 is one connection", async () => {
+  const mail = provider();
+  const deps = { fetch: mail.fetch, cache: shelf(), memory: new Map() };
+  const statuses = await Promise.all(Array.from({ length: 8 }, async (_, i) => (await handle(from(`2001:db8:1:2::${i + 1}`), ENV(), deps)).status));
+  assert.deepEqual(statuses.sort(), [303, 303, 303, 303, 303, 429, 429, 429]);
+  assert.equal(mail.calls.length, 5);
+  assert.equal((await handle(from("2001:0DB8:0001:0002:ffff::1"), ENV(), deps)).status, 429);
+  assert.equal((await handle(from("2001:db8:1:3::1"), ENV(), deps)).status, 303);
+});
+
+test("everybody together can send only so many emails in an hour", async () => {
+  const mail = provider();
+  const deps = { fetch: mail.fetch, cache: shelf(), memory: new Map(), now: () => 0 };
+  for (let i = 0; i < 30; i++) assert.equal((await handle(from(`203.0.113.${i}`), ENV(), deps)).status, 303);
+  const next = await handle(from("198.51.100.1"), ENV(), deps);
+  assert.equal(next.status, 429);
+  assert.equal(next.headers.get("Retry-After"), "3600");
+  assert.ok((await next.text()).includes("could not send your request"));
+  assert.equal(mail.calls.length, 30);
+  assert.equal((await handle(from("198.51.100.1"), ENV(), { ...deps, now: () => 3_600_000 })).status, 303);
+});
+
 test("a missing page asset falls back to a plain refusal page", async () => {
   const response = await handle(post(form({ ...GOOD, name: "" })), { RESEND_API_KEY: "k", ASSETS: { fetch: async () => { throw new Error("no assets"); } } }, { fetch: provider().fetch });
   assert.equal(response.status, 422);

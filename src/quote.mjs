@@ -22,6 +22,7 @@ export const MAX_FILE = 5 * 1024 * 1024;
 const MAX_BODY = MAX_FILE + 256 * 1024; // the file, the text fields and the multipart framing
 const RATE_LIMIT = 5; // submissions per address per window, per Cloudflare data centre
 const RATE_WINDOW = 600;
+const ALL_LIMIT = 30; // emails per hour from everybody together, per data centre: far above what arrives, far below a full inbox
 const LIMITS = { name: 100, email: 254, phone: 40, quantity: 40, size: 100, material: 100, neededBy: 60 };
 const DETAILS_MIN = 10;
 const DETAILS_MAX = 3000;
@@ -157,14 +158,31 @@ async function refuse(request, assets, status, keys, extra = {}) {
 
 const sent = () => new Response(null, { status: 303, headers: headers({ Location: "/quote/sent/" }) });
 
-async function throttled(cache, request) {
-  const ip = request.headers.get("CF-Connecting-IP");
-  if (!cache || !ip) return false;
-  const key = `https://rate.2dc5.invalid/quote/${await sha256("quote-rate:" + ip)}`;
-  const hit = await cache.match(key);
-  const count = hit ? Number(hit.headers.get("x-count")) || 0 : 0;
-  if (count >= RATE_LIMIT) return true;
-  await cache.put(key, new Response("", { headers: { "x-count": String(count + 1), "Cache-Control": `max-age=${RATE_WINDOW}` } }));
+// This Worker's own count, beside the cache's, so that requests arriving together are all counted.
+const counts = new Map();
+
+/** An IPv6 connection holds a whole /64, so it is counted as one. */
+function network(ip) {
+  if (!ip.includes(":") || ip.includes(".")) return ip;
+  const [head, tail] = ip.toLowerCase().split("::");
+  const left = head ? head.split(":") : [];
+  const right = tail ? tail.split(":") : [];
+  const groups = tail === undefined ? left : [...left, ...Array(Math.max(8 - left.length - right.length, 0)).fill("0"), ...right];
+  return groups.slice(0, 4).map((group) => parseInt(group, 16).toString(16)).join(":");
+}
+
+/** Counts one more under `name`, and answers whether that is one too many. */
+async function over({ cache, memory = counts, now = Date.now }, name, limit, seconds) {
+  if (!cache) return false;
+  const key = `https://rate.2dc5.invalid/quote/${await sha256("quote-rate:" + name)}`;
+  const held = Number((await cache.match(key))?.headers.get("x-count")) || 0;
+  // Nothing is awaited between this read and the write, so no two requests take the same number.
+  const mine = memory.get(key);
+  const count = Math.max(held, mine?.until > now() ? mine.count : 0) + 1;
+  if (count > limit) return true;
+  if (memory.size >= 1000) memory.clear();
+  memory.set(key, { count, until: now() + seconds * 1000 });
+  await cache.put(key, new Response("", { headers: { "x-count": String(count), "Cache-Control": `max-age=${seconds}` } }));
   return false;
 }
 
@@ -186,7 +204,8 @@ export async function handle(request, env, deps = {}) {
   const type = request.headers.get("Content-Type") || "";
   if (!/^(multipart\/form-data|application\/x-www-form-urlencoded)/i.test(type)) return refuse(request, assets, 415, ["form"]);
   if (Number(request.headers.get("Content-Length")) > MAX_BODY) return refuse(request, assets, 413, ["tooLarge"]);
-  if (await throttled(deps.cache, request)) return refuse(request, assets, 429, ["busy"], { "Retry-After": String(RATE_WINDOW) });
+  const ip = request.headers.get("CF-Connecting-IP");
+  if (ip && (await over(deps, network(ip), RATE_LIMIT, RATE_WINDOW))) return refuse(request, assets, 429, ["busy"], { "Retry-After": String(RATE_WINDOW) });
 
   let data;
   try {
@@ -199,6 +218,9 @@ export async function handle(request, env, deps = {}) {
 
   const checked = await validate(data);
   if (checked.problems) return refuse(request, assets, 422, checked.problems);
+
+  const hour = Math.floor((deps.now || Date.now)() / 3_600_000);
+  if (await over(deps, "all:" + hour, ALL_LIMIT, 3600)) return refuse(request, assets, 429, ["unavailable"], { "Retry-After": "3600" });
 
   const mail = compose(checked.value, checked.file);
   const attachments = checked.file ? [{ filename: checked.file.filename, content: toBase64(checked.file.bytes) }] : undefined;
