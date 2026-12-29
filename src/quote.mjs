@@ -197,7 +197,9 @@ export async function handle(request, env, deps = {}) {
   // A browser that sends no Origin on a same-origin post is judged by Fetch Metadata instead.
   const origin = request.headers.get("Origin");
   const site = request.headers.get("Sec-Fetch-Site");
-  if (origin ? !ORIGINS.includes(origin) || !["same-origin", null].includes(site) : site !== "same-origin") {
+  // The Pages project also answers at its pages.dev names, outside this zone. Quotes are taken at the site's own address only.
+  const elsewhere = new URL(request.url).hostname.endsWith(".pages.dev");
+  if (elsewhere || (origin ? !ORIGINS.includes(origin) || !["same-origin", null].includes(site) : site !== "same-origin")) {
     return refuse(request, assets, 403, ["form"]);
   }
   if (!env?.RESEND_API_KEY) return refuse(request, assets, 503, ["unavailable"]);

@@ -241,6 +241,15 @@ test("everybody together can send only so many emails in an hour", async () => {
   assert.equal((await handle(from("198.51.100.1"), ENV(), { ...deps, now: () => 3_600_000 })).status, 303);
 });
 
+test("the form is taken at the site's own address, not at a pages.dev one", async () => {
+  for (const host of ["2dc5-com.pages.dev", "abc123.2dc5-com.pages.dev"]) {
+    const mail = provider();
+    const request = new Request(`https://${host}/api/quote`, { method: "POST", body: form(), headers: { Origin: ORIGIN, "Sec-Fetch-Site": "same-origin" } });
+    assert.equal((await handle(request, ENV(), { fetch: mail.fetch })).status, 403);
+    assert.equal(mail.calls.length, 0);
+  }
+});
+
 test("a missing page asset falls back to a plain refusal page", async () => {
   const response = await handle(post(form({ ...GOOD, name: "" })), { RESEND_API_KEY: "k", ASSETS: { fetch: async () => { throw new Error("no assets"); } } }, { fetch: provider().fetch });
   assert.equal(response.status, 422);
